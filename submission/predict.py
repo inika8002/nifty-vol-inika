@@ -1,4 +1,4 @@
-"""BASELINE submission: HAR-style regression on log Garman-Klass variance.
+"""Submission: HAR-style regression on log Garman-Klass variance with extra clues and a QLIKE nudge.
 
 CONTRACT (do not change the name/signature):
     predict(history: pd.DataFrame, origin: pd.Timestamp) -> pd.Series
@@ -23,5 +23,6 @@ _COEF = json.loads(_ARTIFACT.read_text())      # loaded once per process
 
 def predict(history: pd.DataFrame, origin: pd.Timestamp) -> pd.Series:
     X = features_at_origin(history, origin)
-    yhat = _COEF["intercept"] + sum(_COEF["coef"][n] * X[n] for n in NAMES)
+    yhat = _COEF["intercept"] + sum(_COEF["coef"].get(n, 0.0) * X[n] for n in NAMES)
+    yhat = yhat + _COEF.get("nudge", 0.0)                         # lean slightly stormy (QLIKE)
     return yhat.fillna(yhat.median()).rename("pred")     # fallback for tickers with too little history
